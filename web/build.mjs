@@ -169,6 +169,14 @@ function home(c, posts) {
   <div class="hero-art" data-rotor-tap>${logo('lg-hero', '', false)}</div>
 </div></section>
 
+<!-- The product first: what it looks like, before the story and the history -->
+<section class="alt"><div class="wrap">
+  <div class="head"><p class="eyebrow">${esc(c.how.eyebrow)}</p><h2>${esc(c.how.h2)}</h2></div>
+  <div class="steps">${c.how.steps.map(s => `
+    <div class="step">${shot(c, s.img, s.alt)}<div><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p></div></div>`).join('')}
+  </div>
+</div></section>
+
 <section id="idea"><div class="wrap story">
   <div class="prose">
     ${c.story.eyebrow ? `<p class="eyebrow">${esc(c.story.eyebrow)}</p>` : ''}
@@ -193,21 +201,15 @@ function home(c, posts) {
   <p class="note brands-note">${esc(c.history.note)}</p>
 </div></section>
 
-<section class="alt"><div class="wrap">
-  <div class="head"><p class="eyebrow">${esc(c.how.eyebrow)}</p><h2>${esc(c.how.h2)}</h2></div>
-  <div class="steps">${c.how.steps.map(s => `
-    <div class="step">${shot(c, s.img, s.alt)}<div><h3>${esc(s.h)}</h3><p>${esc(s.p)}</p></div></div>`).join('')}
-  </div>
-</div></section>
 
-<section id="funciones"><div class="wrap">
+<section id="funciones" class="alt"><div class="wrap">
   <div class="head"><p class="eyebrow">${esc(c.features.eyebrow)}</p><h2>${esc(c.features.h2)}</h2></div>
   <div class="features">${c.features.items.map(f => `
     <div class="feature">${icon(f.icon)}<h3>${esc(f.h)}</h3><p>${esc(f.p)}</p></div>`).join('')}
   </div>
 </div></section>
 
-<section class="alt"><div class="wrap split rev">
+<section><div class="wrap split rev">
   <div>
     <p class="eyebrow">${esc(c.privacy.eyebrow)}</p>
     <h2>${esc(c.privacy.h2)}</h2>
@@ -218,7 +220,7 @@ function home(c, posts) {
   ${shot(c, '7-nube', c.privacy.alt)}
 </div></section>
 
-<section id="pro"><div class="wrap pro">
+<section id="pro" class="alt"><div class="wrap pro">
   <div>
     <p class="eyebrow">${esc(c.pro.eyebrow)}</p>
     <h2>${esc(c.pro.h2)}</h2>
@@ -229,12 +231,12 @@ function home(c, posts) {
   <div class="shots">${shot(c, '4-mantenimiento-pro', c.pro.alts[0])}${shot(c, '6-valor-pro', c.pro.alts[1])}</div>
 </div></section>
 
-<section class="alt"><div class="wrap faq">
+<section><div class="wrap faq">
   <h2>${esc(c.faq.h2)}</h2>
   ${c.faq.items.map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n  ')}
 </div></section>
 ${mine.length ? `
-<section><div class="wrap">
+<section class="alt"><div class="wrap">
   <div class="head"><p class="eyebrow">${esc(c.blog.eyebrow)}</p><h2>${esc(c.blog.h2)}</h2></div>
   <div class="posts">${mine.map(p => card(p, c)).join('')}</div>
   <p class="more"><a href="${url(c.path + 'blog/')}">${esc(c.blog.all)} →</a></p>

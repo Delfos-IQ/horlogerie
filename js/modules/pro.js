@@ -38,8 +38,15 @@ export async function openProSheet() {
   const sh = openSheet({ label: 'Rotor Pro', className: 'pro-sheet', html: '' });
   const paint = (offer, busy = '') => {
     const pro = isPro();
-    const action = pro
+    // Three states, said the same way here and in Settings: bought / free during the test (until when,
+    // and what happens after) / not active
+    const action = isProPurchased()
       ? `<div class="pro-done"><i class="ti ti-circle-check" aria-hidden="true"></i> ${t('Rotor Pro está activado. Gracias por apoyar la app.')}</div>`
+      : pro
+      ? `<div class="pro-done"><i class="ti ti-gift" aria-hidden="true"></i> ${t('Pro activo gratis durante la prueba, hasta el {d}.', { d: promoDate() })}</div>
+         <div class="sheet-text">${offer?.price
+           ? t('Después, {p} en un pago único. Si no lo compras, no se borra nada: tus relojes, fotos e historial siguen siendo tuyos.', { p: escHtml(offer.price) })
+           : t('Después, un pago único. Si no lo compras, no se borra nada: tus relojes, fotos e historial siguen siendo tuyos.')}</div>`
       : offer?.available
         ? `<button class="action-btn btn-wear" id="pro-buy" ${busy ? 'disabled' : ''}>${busy || t('Desbloquear por {p}', { p: escHtml(offer.price) })}</button>
            <button class="modal-btn modal-btn-cancel sheet-done" id="pro-restore">${t('Ya lo compré: restaurar')}</button>`
@@ -77,6 +84,10 @@ export async function openProSheet() {
 }
 
 /* Ajustes → Rotor Pro */
+/** End of the free test, with the year («31 de diciembre de 2027») */
+function promoDate() {
+  return new Date(proPromoUntil()).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+}
 export function renderProCard() {
   const el = document.getElementById('pro-card');
   if (!el) return;
@@ -85,7 +96,7 @@ export function renderProCard() {
         <div class="settings-card-icon tint-gold"><i class="ti ti-crown card-icon-gold" aria-hidden="true"></i></div>
         <div class="settings-card-text"><div class="settings-card-title">Rotor Pro</div>
           <div class="settings-card-sub">${isProPurchased() ? t('Activado. Gracias por apoyar la app.')
-            : t('Gratis durante la prueba, hasta el {d}.', { d: new Date(proPromoUntil()).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })}</div></div>
+            : t('Pro activo gratis durante la prueba, hasta el {d}.', { d: promoDate() })}</div></div>
         <i class="ti ti-chevron-right settings-card-arrow" aria-hidden="true"></i></button>`
     : `<button class="settings-card pro-card" data-pro-open>
         <div class="settings-card-icon tint-gold"><i class="ti ti-crown card-icon-gold" aria-hidden="true"></i></div>

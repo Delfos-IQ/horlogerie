@@ -1,11 +1,11 @@
 /* ─── ADD / EDIT MODAL ─── */
 import { onReady } from '../ready.js';
-import { dbGet, dbLoad, dbSearch } from '../db.js';
+import { dbCount, dbGet, dbLoad, dbSearch } from '../db.js';
 import { FAMILIES, MOMENT_GROUPS, addWatch, cleanFamily, cleanMoments, compressPhoto, getWatch, guessFamily, photoSrc, updateWatch } from '../storage.js';
 import { escHtml, showToast, ui } from './core.js';
 import { openSheet } from './sheet.js';
 import { openDetail, renderHome } from './home-detail.js';
-import { importEnabled, showImportedPreview } from './url-import.js';
+import { importEnabled, importIntoWatchForm, showImportedPreview } from './url-import.js';
 import { currencySymbol, t } from '../i18n.js';
 
 export function openAddModal() {
@@ -21,6 +21,7 @@ export function openAddModal() {
   document.getElementById('f-model').value  = '';
   document.getElementById('f-ref').value    = '';
   document.getElementById('f-type').value   = 'automatic';
+  document.getElementById('f-type').dataset.touched = '';   // 'automatic' is only the default until the user (or a source) picks
   document.getElementById('f-notes').value  = '';
   setFamilyField(null, true);
   renderMomentsPicker([]);
@@ -52,12 +53,13 @@ export function openAddModal() {
   resetDbHint();
 
   document.getElementById('add-modal').style.display = 'flex';
+  formToTop();
   dbLoad();
 }
 
 export function resetDbHint() {
   const hint = document.getElementById('db-hint');
-  if (hint) hint.innerHTML = '<i class="ti ti-database c-gold" aria-hidden="true"></i> Berny · Pagani Design · San Martin · Cadisen · OBLVLO · Seagull · CIGA Design · Carnival · Reef Tiger · Steeldive';
+  if (hint) hint.innerHTML = `<i class="ti ti-database c-gold" aria-hidden="true"></i> ${t('Catálogo pequeño, de microbrands: {n} modelos de Berny, Pagani Design, San Martin, Seagull, Steeldive y otras. Si el tuyo no está, añádelo abajo a mano.', { n: dbCount() || 36 })}`;
 }
 
 /** @param {string} id @param {{ maintenance?: boolean }} [opts] maintenance: open with «Compra y mantenimiento» unfolded */
@@ -74,6 +76,7 @@ export function openEditModal(id, opts = {}) {
   document.getElementById('f-model').value  = w.model;
   document.getElementById('f-ref').value    = w.ref || '';
   document.getElementById('f-type').value   = w.type;
+  document.getElementById('f-type').dataset.touched = '1';
   document.getElementById('f-notes').value  = w.notes || '';
   setFamilyField(w.family || null, !w.family);
   if (!w.family) proposeFamily(w.specs);
@@ -90,6 +93,7 @@ export function openEditModal(id, opts = {}) {
   const dbSec = document.getElementById('db-search-section');
   if (dbSec) dbSec.style.display = 'none';
   document.getElementById('add-modal').style.display = 'flex';
+  formToTop();
   if (opts.maintenance) {
     const det = document.getElementById('f-maint');
     if (det) { det.open = true; setTimeout(() => det.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50); }
@@ -183,7 +187,27 @@ export function handleDbSearch(query) {
   const resultsEl = document.getElementById('db-search-results');
   if (!query || query.length < 2) { resultsEl.style.display = 'none'; return; }
   const results = dbSearch(query, 6);
-  if (!results.length) { resultsEl.style.display = 'none'; return; }
+  if (!results.length) {
+    // Never a silent dead end: say it is not in the (small) catalogue and offer the two other ways in
+    const canImport = importEnabled();
+    resultsEl.innerHTML = `<div class="db-empty" role="status">
+        <div class="db-empty-txt">${t('«{q}» no está en el catálogo. Añádelo a mano o pega su ficha.', { q: escHtml(query.trim()) })}</div>
+        <div class="db-empty-actions">
+          <button type="button" class="chip-btn" data-db="manual"><i class="ti ti-pencil" aria-hidden="true"></i> ${t('Añadir a mano')}</button>
+          ${canImport ? `<button type="button" class="chip-btn" data-db="import"><i class="ti ti-link" aria-hidden="true"></i> ${t('Pegar su ficha')}</button>` : ''}
+        </div>
+      </div>`;
+    resultsEl.style.display = 'block';
+    resultsEl.querySelector('[data-db="manual"]')?.addEventListener('click', () => {
+      resultsEl.style.display = 'none';
+      const brand = document.getElementById('f-brand');
+      if (!brand.value.trim()) brand.value = query.trim().split(/\s+/)[0];
+      brand.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      brand.focus({ preventScroll: true });
+    });
+    resultsEl.querySelector('[data-db="import"]')?.addEventListener('click', () => { resultsEl.style.display = 'none'; importIntoWatchForm(); });
+    return;
+  }
 
   resultsEl.innerHTML = results.map((w, i) => `
     <div class="db-result-item" data-idx="${i}">
@@ -205,6 +229,7 @@ export function applyDbResult(w) {
   document.getElementById('f-model').value = w.model;
   document.getElementById('f-ref').value   = w.ref || '';
   document.getElementById('f-type').value  = w.type;
+  document.getElementById('f-type').dataset.touched = '1';
   updateMaintVisibility();
   proposeFamily(w.specs);
   document.getElementById('db-search-results').style.display = 'none';
@@ -227,10 +252,10 @@ export async function saveWatch() {
   const notes = document.getElementById('f-notes').value.trim();
   const moments = readMomentsPicker();
   const family = cleanFamily(document.getElementById('f-family').value);
+  if (!brand) { fieldError('f-brand', t('Introduce la marca')); return; }
+  if (!model) { fieldError('f-model', t('Introduce el modelo')); return; }
   const maint = readMaintFields();
-  if (!brand) { showToast(t('Introduce la marca')); return; }
   if (maint === null) return;
-  if (!model) { showToast(t('Introduce el modelo')); return; }
 
   const btn = document.getElementById('modal-save-btn');
   btn.disabled = true; btn.textContent = t('Guardando…');
@@ -305,14 +330,34 @@ export function updateMaintVisibility() {
   document.getElementById('f-battery-field').hidden = !quartz;
   document.getElementById('f-service-field').hidden = quartz;
 }
+/** Shows what is wrong *where* it is wrong: toast + the field highlighted, scrolled into view and focused
+ *  (a toast alone left the field off-screen). Opens the collapsed section the field lives in. */
+export function fieldError(id, msg) {
+  showToast(msg);
+  const el = document.getElementById(id);
+  if (!el) return;
+  const det = el.closest('details');
+  if (det) det.open = true;
+  el.classList.add('field-error');
+  el.setAttribute('aria-invalid', 'true');
+  el.addEventListener('input', () => { el.classList.remove('field-error'); el.removeAttribute('aria-invalid'); }, { once: true });
+  el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  el.focus({ preventScroll: true });
+}
+/** The add/edit form always opens at the top (it is reused, so it kept the last scroll position) */
+function formToTop() {
+  const sh = document.getElementById('modal-sheet');
+  if (sh) sh.scrollTop = 0;
+  document.querySelectorAll('#add-modal .field-error').forEach(el => { el.classList.remove('field-error'); el.removeAttribute('aria-invalid'); });
+}
 /** Returns the fields to save, or null (and a toast) if something is wrong */
 export function readMaintFields() {
   const raw = document.getElementById('f-purchase-price').value.trim().replace(',', '.');
   const price = raw === '' ? null : Number(raw);
-  if (price !== null && (!isFinite(price) || price < 0)) { showToast(t('El precio debe ser un número')); return null; }
+  if (price !== null && (!isFinite(price) || price < 0)) { fieldError('f-purchase-price', t('El precio debe ser un número')); return null; }
   const rawV = document.getElementById('f-current-value').value.trim().replace(',', '.');
   const currentValue = rawV === '' ? null : Number(rawV);
-  if (currentValue !== null && (!isFinite(currentValue) || currentValue < 0)) { showToast(t('El precio debe ser un número')); return null; }
+  if (currentValue !== null && (!isFinite(currentValue) || currentValue < 0)) { fieldError('f-current-value', t('El precio debe ser un número')); return null; }
   const out = {
     purchasePrice:  price,
     purchaseDate:   dateInputToTs(document.getElementById('f-purchase-date').value),
@@ -322,12 +367,13 @@ export function readMaintFields() {
     serial:         document.getElementById('f-serial').value.trim() || null,
   };
   if (['purchaseDate', 'lastService', 'batteryChanged'].some(k => out[k] !== null && out[k] > Date.now())) {
-    showToast(t('Las fechas no pueden ser futuras')); return null;
+    const bad = [['purchaseDate', 'f-purchase-date'], ['lastService', 'f-last-service'], ['batteryChanged', 'f-battery']].find(([k]) => out[k] !== null && out[k] > Date.now());
+    fieldError(bad[1], t('Las fechas no pueden ser futuras')); return null;
   }
   return out;
 }
 onReady(() => {
-  document.getElementById('f-type')?.addEventListener('change', updateMaintVisibility);
+  document.getElementById('f-type')?.addEventListener('change', e => { e.target.dataset.touched = '1'; updateMaintVisibility(); });
 });
 
 /** Specs, price and source chosen in the modal (database or link), as watch changes */

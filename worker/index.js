@@ -686,12 +686,12 @@ async function handleImportUrl(request, env, origin) {
   const page = await downloadPage(u, env);
   if (page.blocked) {
     return corsResponse({ _blocked: true, _domain: hostname,
-      _message: `${hostname} no deja leer la página automáticamente. Abre la ficha, copia el texto de las especificaciones y pégalo en «Pegar texto».` }, 200, origin);
+      _message: `${hostname} no deja leer la página automáticamente. Abre la ficha, copia el texto de las especificaciones y pégalo abajo, en «Pega el texto de la ficha».` }, 200, origin);
   }
   const source = buildSource(page.html);
   if (source.text.length < 40 && !source.jsonld) {
     return corsResponse({ _empty: true, _domain: hostname,
-      _message: 'La página no tiene texto legible (se carga con JavaScript). Copia las especificaciones y pégalas en «Pegar texto».' }, 200, origin);
+      _message: 'La página no tiene texto legible (se carga con JavaScript). Copia las especificaciones y pégalas abajo, en «Pega el texto de la ficha».' }, 200, origin);
   }
   const result = { _ok: true, _source: hostname, title: source.title, jsonld: source.jsonld, text: source.text };
   if (env.HORLOGERIE_KV) {

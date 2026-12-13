@@ -204,7 +204,9 @@ export function splitImported(values) {
 export function importIntoWatchForm() {
   const current = {
     brand: document.getElementById('f-brand').value, model: document.getElementById('f-model').value,
-    ref: document.getElementById('f-ref').value, type: document.getElementById('f-type').value,
+    ref: document.getElementById('f-ref').value,
+    // The untouched default ('Automático') is not a value the user gave: a sheet saying «Cuarzo» must come pre-ticked
+    type: document.getElementById('f-type').dataset.touched ? document.getElementById('f-type').value : '',
     ...(window._pendingDbSpecs || {}),
   };
   openImportSheet({
@@ -264,7 +266,8 @@ export const WL_FIELDS = ['brand','model','ref','precio','notas', ...IMPORT_SPEC
 export function importIntoWishlistForm() {
   const current = {};
   WL_FIELDS.forEach(k => { const el = document.getElementById('wl-' + k); if (el) current[k] = el.value; });
-  current.type = document.getElementById('wl-type').value;
+  const wt = document.getElementById('wl-type');
+  current.type = wt.dataset.touched ? wt.value : '';
   openImportSheet({
     current,
     onApply: (v, meta) => {
@@ -286,6 +289,7 @@ export function refreshImportButtons() {
   });
 }
 onReady(() => {
+  document.getElementById('wl-type')?.addEventListener('change', e => { e.target.dataset.touched = '1'; });
   document.getElementById('f-import-btn')?.addEventListener('click', importIntoWatchForm);
   document.getElementById('wl-import-btn')?.addEventListener('click', importIntoWishlistForm);
   refreshImportButtons();

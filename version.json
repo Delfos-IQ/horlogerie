@@ -1,6 +1,6 @@
 {
-  "version": "2.26.1",
-  "date": "2026-10-29",
-  "notes": "El Taller vuelve a lo esencial: fase lunar y medir la precisión.",
-  "proFreeUntil": "2026-12-31"
+  "version": "2.26.2",
+  "date": "2026-12-13",
+  "notes": "Primeros pasos más claros: búsqueda que nunca se queda en blanco, Pro con fecha y año, aviso de copia desde el tercer reloj y cada reloj sin foto con su propio color.",
+  "proFreeUntil": "2027-12-31"
 }

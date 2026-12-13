@@ -88,6 +88,9 @@ jobs:
       - name: Familias (propuesta, filtro de la colección y ficha)
         run: python tests/e2e_families.py
 
+      - name: Primer uso (búsqueda sin resultados, errores visibles, copia, Pro en prueba)
+        run: python tests/e2e_firstrun.py
+
       - name: Complicaciones (fase lunar y medición de precisión)
         run: python tests/e2e_complications.py
 

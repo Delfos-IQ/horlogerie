@@ -2,7 +2,7 @@
 import { buildBackup, getWatches, getWishlist, importBackup, isPersisted, storageRecovered } from '../storage.js';
 import { cloudInfo, getSessionId, getSyncMeta, isCloudEnabled, isShortKey, workerCaps } from '../sync.js';
 import { generateCollectionPDF } from '../export.js';
-import { showToast } from './core.js';
+import { showToast, showView } from './core.js';
 import { renderHome } from './home-detail.js';
 import { showConfirm } from './sheet.js';
 import { renderWishlist } from './wishlist.js';
@@ -57,16 +57,26 @@ export function renderBackupReminder() {
   const oldest = ws.reduce((m, w) => Math.min(m, w.created || Date.now()), Date.now());
   let snoozed = 0; try { snoozed = Number(localStorage.getItem(BACKUP_KEY + '_snooze')) || 0; } catch {}
   const DAY = 86400000, last = lastBackupAt();
-  const due = !isCloudEnabled() && ws.length > 0 && Date.now() - oldest > 7 * DAY
+  // Early: from the 3rd watch, before the user has put real time into the collection (not a week later)
+  const due = !isCloudEnabled() && (ws.length >= 3 || (ws.length > 0 && Date.now() - oldest > 7 * DAY))
     && Date.now() - last > 30 * DAY && Date.now() - snoozed > 30 * DAY;
   if (!due) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="backup-reminder" role="status">
+  el.innerHTML = `<div class="backup-reminder br-grid" role="status">
       <i class="ti ti-shield-exclamation" aria-hidden="true"></i>
-      <span>${last ? t('Tu última copia es de {d}.', { d: daysAgoLabel(last) }) : t('Aún no tienes copia de tu colección.')} ${t('Si cambias de móvil, la necesitarás.')}</span>
-      <button class="br-do" id="br-do">${t('Hacer copia')}</button>
+      <span class="br-txt">${last ? t('Tu última copia es de {d}.', { d: daysAgoLabel(last) }) + ' ' + t('Si cambias de móvil, la necesitarás.')
+        : t('Tu colección solo está en este dispositivo. Si borras los datos del navegador o cambias de móvil, se pierde. Activa la nube cifrada o descarga una copia.')}</span>
+      <span class="br-actions">
+        ${last ? '' : `<button class="br-do" id="br-cloud">${t('Activar la nube')}</button>`}
+        <button class="br-do" id="br-do">${last ? t('Hacer copia') : t('Descargar copia')}</button>
+      </span>
       <button class="br-x" id="br-x" aria-label="${t('Recordármelo dentro de un mes')}"><i class="ti ti-x" aria-hidden="true"></i></button>
     </div>`;
   el.querySelector('#br-do').addEventListener('click', () => handleExportJSON());
+  el.querySelector('#br-cloud')?.addEventListener('click', () => {
+    showView('settings');
+    const tg = document.getElementById('cloud-toggle');
+    setTimeout(() => { tg?.scrollIntoView({ block: 'center', behavior: 'smooth' }); tg?.focus({ preventScroll: true }); }, 60);
+  });
   el.querySelector('#br-x').addEventListener('click', () => {
     try { localStorage.setItem(BACKUP_KEY + '_snooze', String(Date.now())); } catch {}
     el.innerHTML = '';

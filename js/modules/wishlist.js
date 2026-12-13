@@ -102,6 +102,7 @@ export function openWishlistEdit(id) {
   document.getElementById('wl-model').value      = item.model;
   document.getElementById('wl-ref').value        = item.ref || '';
   document.getElementById('wl-type').value       = item.type;
+  document.getElementById('wl-type').dataset.touched = '1';
   document.getElementById('wl-priority').value   = item.priority;
   document.getElementById('wl-precio').value     = item.precio || '';
   document.getElementById('wl-notas').value      = item.notas  || '';
@@ -124,6 +125,7 @@ export function clearWishlistForm() {
    'wl-resistencia','wl-reserva','wl-caja','wl-brazalete','wl-esfera','wl-movimiento','wl-asas']
     .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.getElementById('wl-type').value     = 'automatic';
+  document.getElementById('wl-type').dataset.touched = '';
   document.getElementById('wl-priority').value = 'medium';
 }
 

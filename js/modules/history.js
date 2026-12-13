@@ -2,7 +2,7 @@
 
 import { onReady } from '../ready.js';
 import { addWearDays, calendarDaysBetween, dayKey, getWatch, getWatches, photoSrc, removeWearDay, startOfDay, wearIntervals, wearStats, wornDayKeys, familyById } from '../storage.js';
-import { elapsedSince, escHtml, formatDate, navPush, navReplace, showToast, ui } from './core.js';
+import { dialArt, elapsedSince, escHtml, formatDate, navPush, navReplace, showToast, ui } from './core.js';
 import { locale, t } from '../i18n.js';
 import { openDetail, openWearSheet } from './home-detail.js';
 import { openSheet, showConfirm } from './sheet.js';
@@ -175,14 +175,16 @@ export function renderRanking() {
     .filter(d => d.ms > 0).sort((a, b) => b.ms - a.ms).slice(0, 5);
   const hoursHTML = hours.length ? `
     <div class="rk-least">
-      <div class="rk-least-title">${t('Horas en la muñeca')} ${periodLabel()}</div>
+      <div class="rk-least-title">${t('Tiempo en la muñeca')} ${periodLabel()}</div>
       ${hours.map(d => `<button class="rk-least-item" data-wid="${escHtml(d.w.id)}">${watchChip(d.w, 26)}
         <span>${escHtml(d.w.brand)} ${escHtml(d.w.model)}</span><em class="is-neutral">${fmtDur(d.ms)}</em></button>`).join('')}
       <div class="rk-note">${t('Cuenta desde que te lo pones hasta que te lo quitas o te pones otro.')}</div>
     </div>` : '';
 
   body.innerHTML = usageInsightsHTML(ws) + yearChipsHTML() + (top.length
-    ? `<div class="rk-head">${t('{d} con reloj {p} · los {n} más usados', { d: dd(total), p: periodLabel(), n: top.length })}</div>${rows}`
+    ? `<div class="rk-head">${top.length === 1
+        ? t('{d} con reloj {p} · el más usado', { d: dd(total), p: periodLabel() })
+        : t('{d} con reloj {p} · los {n} más usados', { d: dd(total), p: periodLabel(), n: top.length })}</div>${rows}`
     : `<div class="history-empty pad-32">${t('Sin usos apuntados {p}.', { p: periodLabel() })}</div>`) + leastHTML + idleHTML + hoursHTML;
   bindYearChips(body, renderRanking);
   body.querySelectorAll('[data-wid]').forEach(b => b.addEventListener('click', () => openHistWatch(b.dataset.wid)));
@@ -207,10 +209,9 @@ export function renderHistoryDetail() {
   const data = ws.map(w => ({ w, days: daysIn(w) }))
     .sort((a, b) => b.days - a.days || `${a.w.brand} ${a.w.model}`.localeCompare(`${b.w.brand} ${b.w.model}`));
   body.innerHTML = yearChipsHTML() + `<div class="hw-grid">${data.map(({ w, days }) => {
-    const cat = inferCategory(w);
     const img = photoSrc(w.id)
       ? `<img src="${photoSrc(w.id)}" alt="" loading="lazy">`
-      : `<span class="hw-ini" style="--chip:${cat.color}">${escHtml(watchInitials(w))}</span>`;
+      : `<span class="hw-ini" style="--chip:${watchColor(w)}">${escHtml(watchInitials(w))}</span>`;
     return `<button class="hw-card${days ? '' : ' unused'}" data-wid="${escHtml(w.id)}" aria-label="${escHtml(w.brand)} ${escHtml(w.model)}: ${dd(days)}">
       <span class="hw-photo">${img}<span class="hw-badge">${days}</span></span>
       <span class="hw-brand">${escHtml(w.brand)}</span>
@@ -330,11 +331,42 @@ export function wornByDay(ws = getWatches()) {
 export function watchInitials(w) {
   return (w.brand || '?').trim().slice(0, 1).toUpperCase() + (w.model || '').trim().slice(0, 1).toUpperCase();
 }
-export function watchChip(w, size = 26) {
+/* Watches with no family or category would all share one beige: give each its own colour, stable per
+   watch (hash of brand + model) and, while the palette lasts, different from the others in the
+   collection (a taken slot moves to the next free one, oldest watch first) */
+const PH_PALETTE = ['#4A8DB5', '#C0605A', '#3F9E8F', '#D08A2E', '#6E9F3A', '#B5577F', '#7A62B3', '#8C6D4F', '#4A6FA5', '#A8892A'];
+let _phCache = { key: '', map: new Map() };
+function phHash(w) {
+  let h = 0;
+  for (const ch of `${w.brand || ''} ${w.model || ''}`.toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % PH_PALETTE.length;
+}
+export function watchColor(w) {
   const cat = inferCategory(w);
+  if (cat.cat !== 'other') return cat.color;
+  const ws = getWatches().filter(x => inferCategory(x).cat === 'other')
+    .sort((a, b) => (a.created || 0) - (b.created || 0) || String(a.id).localeCompare(String(b.id)));
+  const key = ws.map(x => `${x.id}:${x.brand}:${x.model}`).join('|');
+  if (key !== _phCache.key) {
+    const map = new Map(), used = new Set();
+    for (const x of ws) {
+      let i = phHash(x);
+      for (let k = 0; k < PH_PALETTE.length && used.has(i); k++) i = (i + 1) % PH_PALETTE.length;
+      used.add(i); if (used.size >= PH_PALETTE.length) used.clear();
+      map.set(x.id, PH_PALETTE[i]);
+    }
+    _phCache = { key, map };
+  }
+  return _phCache.map.get(w.id) || PH_PALETTE[phHash(w)];
+}
+/** Big placeholder (collection card, detail) for a watch with no photo: dial + initials in its colour */
+export function watchArt(w) {
+  return `<span class="ph-art" style="--chip:${watchColor(w)}">${dialArt()}<span class="ph-ini">${escHtml(watchInitials(w))}</span></span>`;
+}
+export function watchChip(w, size = 26) {
   return photoSrc(w.id)
     ? `<img class="cal-chip" src="${photoSrc(w.id)}" alt="" width="${size}" height="${size}" style="--s:${size}px">`
-    : `<span class="cal-chip cal-chip-txt" style="--chip:${cat.color};--s:${size}px">${escHtml(watchInitials(w))}</span>`;
+    : `<span class="cal-chip cal-chip-txt" style="--chip:${watchColor(w)};--s:${size}px">${escHtml(watchInitials(w))}</span>`;
 }
 
 export function renderCalendar() {

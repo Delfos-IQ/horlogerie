@@ -62,7 +62,7 @@ async def main():
         rk = await page.text_content("#ranking-body")
         check("el ranking dice cuál lleva más tiempo en la caja (Seiko, 20 días, antes que el Steeldive)",
               'Más tiempo en la caja' in rk and rk.find('Presage') < rk.find('Tuna', rk.find('Más tiempo en la caja')), rk[-400:])
-        check("y las horas en la muñeca", 'Horas en la muñeca' in rk and 'Trava' in rk.split('Horas en la muñeca')[1], rk[-300:])
+        check("y las horas en la muñeca", 'Tiempo en la muñeca' in rk and 'Trava' in rk.split('Tiempo en la muñeca')[1], rk[-300:])
 
         # ── «Sorpréndeme» ──
         await page.evaluate("getWatches().forEach(w => { if (w.wearStart) stopWearing(w.id); removeWearDay(w.id, Date.now()); }); showView('home'); renderHome()")

@@ -422,6 +422,9 @@ textarea.form-input { resize: none; line-height: 1.5; }
 }
 .db-result-model { font-size: 14px; color: var(--light); }
 .db-result-sub { font-size: 11px; color: var(--mid); margin-top: 2px; }
+.db-empty { padding: 12px 14px; }
+.db-empty-txt { font-size: 13px; color: var(--light); line-height: 1.5; margin-bottom: 10px; }
+.db-empty-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .db-hint {
   display: flex;
@@ -1197,6 +1200,12 @@ button:focus-visible,
 .backup-reminder span { flex: 1; }
 .br-do { border: none; background: var(--gold); color: var(--on-gold); border-radius: 9px; padding: 7px 10px; font-family: var(--font-body); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .br-x { border: none; background: transparent; color: var(--mid); font-size: 15px; cursor: pointer; padding: 4px; }
+/* Text on top, buttons below (two buttons do not fit beside the text on a phone) */
+.backup-reminder.br-grid { display: grid; grid-template-columns: auto 1fr auto; align-items: start; }
+.br-grid > i { grid-row: 1; margin-top: 1px; }
+.br-grid .br-txt { grid-column: 2; }
+.br-grid .br-x { grid-column: 3; grid-row: 1; }
+.br-grid .br-actions { grid-column: 2 / 4; display: flex; gap: 8px; flex-wrap: wrap; }
 .empty-recover { margin-top: 18px; }
 
 .cloud-key-box { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--dark3); }
@@ -1304,6 +1313,11 @@ button:focus-visible,
 .dial-art { display: block; width: 46%; height: auto; color: var(--gold-light); opacity: 0.5; }
 .empty-icon .dial-art { width: 64px; opacity: 1; }
 .detail-img-placeholder .dial-art { width: 34%; max-width: 140px; }
+/* No photo: dial + initials in the watch's own colour (each watch looks different) */
+.ph-art { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 100%; }
+.ph-art .dial-art { color: var(--chip); opacity: 0.85; }
+.ph-ini { font-family: var(--font-display); font-size: 15px; letter-spacing: 2px; color: var(--chip); line-height: 1; }
+.detail-img-placeholder .ph-ini { font-size: 22px; }
 
 /* ===== «Hoy llevo…» ===== */
 .today-card {
@@ -1699,3 +1713,7 @@ a.app-brand[href]:hover .app-title, a.rail-brand[href]:hover { color: var(--gold
 .cx-empty { font-size: 13px; color: var(--cx-mute); margin: 0; }
 @media (min-width: 760px) { .cx-body { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
 .pro-teaser span.pro-mark { display: inline-block; flex: none; gap: 0; }
+
+/* Required fields and the field a save attempt tripped on */
+.form-req::after { content: ' *'; color: var(--gold-light); }
+.form-input.field-error { border-color: #E57373; box-shadow: 0 0 0 2px rgba(229,115,115,0.25); }

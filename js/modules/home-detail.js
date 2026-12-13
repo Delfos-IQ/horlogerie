@@ -1,9 +1,9 @@
 /* ─── HOME ─── */
 import { FAMILIES, MOMENTS, currentSeason, familyById, guessFamily, momentById, addWearDays, calendarDaysBetween, dayKey, deleteHistoryEntry, deleteWatch, getActiveWatch, getWatch, getWatches, photoSrc, maintenanceAlerts, setWatchFlag, startWearing, stopWearing, switchToWatch, updateHistoryEntry, updateWatch, wearStats, wornDayKeys } from '../storage.js';
 import { openSheet, showConfirm } from './sheet.js';
-import { dialArt, elapsedShort, elapsedSince, escHtml, formatDate, showToast, showView, typeLabel, ui } from './core.js';
+import { elapsedShort, elapsedSince, escHtml, formatDate, showToast, showView, typeLabel, ui } from './core.js';
 import { openEditModal } from './modals.js';
-import { intervalsHTML, renderHistory, watchChip } from './history.js';
+import { intervalsHTML, renderHistory, watchArt, watchChip } from './history.js';
 import { renderBackupReminder } from './settings.js';
 import { importEnabled, importIntoWatch } from './url-import.js';
 import { lang, locale, money, t } from '../i18n.js';
@@ -53,7 +53,7 @@ export function renderHome() {
         <div class="watch-img-wrap">
           ${photoSrc(w.id)
             ? `<img src="${photoSrc(w.id)}" alt="" loading="lazy">`
-            : `<div class="watch-img-placeholder">${dialArt()}</div>`}
+            : `<div class="watch-img-placeholder">${watchArt(w)}</div>`}
           <div class="watch-type-badge">${typeLabel(w.type)}</div>
           ${isActive ? `<div class="active-badge">${t('Puesto')}</div>` : ''}
           ${w.favorite ? `<div class="fav-badge" aria-label="${t('Favorito')}"><i class="ti ti-star" aria-hidden="true"></i></div>` : ''}
@@ -391,7 +391,7 @@ export function openDetail(id, tab) {
   if (src) {
     img.src = src; img.style.display = 'block'; ph.style.display = 'none';
   } else {
-    img.style.display = 'none'; ph.style.display = 'flex'; ph.innerHTML = dialArt();
+    img.style.display = 'none'; ph.style.display = 'flex'; ph.innerHTML = watchArt(w);
   }
   ph.parentElement?.classList.toggle('no-photo', !src);
 

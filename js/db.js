@@ -20,6 +20,7 @@ export function localize(w) {
   return out;
 }
 export let _loaded = false;
+export const dbCount = () => _db.length;
 
 export async function dbLoad() {
   if (_loaded) return;
@@ -35,16 +36,15 @@ export async function dbLoad() {
  */
 export function dbSearch(query, limit = 5) {
   if (!query || !_db.length) return [];
-  const q = query.toLowerCase().trim();
-  const terms = q.split(/\s+/);
+  // Every word (2+ letters) must appear: «Seiko 5» used to list Berny and Pagani because «5» is in
+  // their references. Single characters are ignored; if nothing matches, the form says so.
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(t => t.length >= 2);
+  if (!terms.length) return [];
 
   return _db
     .map(w => {
       const text = `${w.brand} ${w.model} ${w.ref}`.toLowerCase();
-      let score = 0;
-      for (const t of terms) {
-        if (text.includes(t)) score += t.length; // longer match = higher score
-      }
+      const score = terms.every(t => text.includes(t)) ? terms.reduce((s, t) => s + t.length, 0) : 0;
       return { watch: w, score };
     })
     .filter(r => r.score > 0)
