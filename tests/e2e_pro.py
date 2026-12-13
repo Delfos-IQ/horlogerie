@@ -98,7 +98,7 @@ async def main():
         await page.wait_for_timeout(200)
         card = await page.text_content("#pro-card")
         check("con la promoción de la prueba, Pro está activo y Ajustes dice hasta cuándo",
-              await page.evaluate("isPro() && !isProPurchased()") and 'Gratis durante la prueba' in card, card)
+              await page.evaluate("isPro() && !isProPurchased()") and 'activo gratis durante la prueba' in card, card)
         await page.evaluate("id => openDetail(id, 'maint')", A); await page.wait_for_timeout(150)
         check("y el mantenimiento se puede usar", await page.locator("#care-add-service").count() == 1)
         await page.evaluate("setProPromo(Date.now() - 1000)")
